@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="pt-BR" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Transpose Musical</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    .chord-highlight {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      padding: 1px 5px;
+      border-radius: 4px;
+      cursor: default;
+      transition: all 0.2s;
+    }
+    .chord-highlight:hover {
+      transform: scale(1.05);
+      filter: brightness(1.15);
+    }
+
+    .transpose-btn {
+      transition: all 0.15s ease;
+    }
+    .transpose-btn:active {
+      transform: scale(0.92);
+    }
+
+    .glow-ring {
+      box-shadow: 0 0 0 0 rgba(99, 102, 241, 0);
+      transition: box-shadow 0.3s;
+    }
+    .glow-ring:focus-within {
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.4s ease forwards;
+    }
+    .animate-slide-up-delay {
+      animation: slideUp 0.4s ease 0.1s forwards;
+      opacity: 0;
+    }
+    .animate-slide-up-delay2 {
+      animation: slideUp 0.4s ease 0.2s forwards;
+      opacity: 0;
+    }
+
+    .output-line {
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.9;
+    }
+
+    textarea {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .key-badge {
+      transition: all 0.25s ease;
+    }
+
+    .semitone-display {
+      font-variant-numeric: tabular-nums;
+      min-width: 3ch;
+      text-align: center;
+      display: inline-block;
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div id="app-wrapper" class="h-full w-full overflow-auto" style="background: #ffffff;">
+   <div class="w-full max-w-3xl mx-auto px-4 py-8 md:py-12">
+    <!-- Header -->
+    <header class="text-center mb-8 animate-slide-up">
+     <div class="inline-flex items-center gap-3 mb-3">
+      <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background: #6366f1;">
+       <i data-lucide="music" style="width:22px;height:22px;color:#fff;"></i>
+      </div>
+      <h1 id="app-title" class="text-3xl md:text-4xl font-bold" style="font-family:'DM Sans',sans-serif; color:#e8e8f0;">Transpose Musical</h1>
+     </div>
+     <p class="text-sm" style="color:#6b6b80; font-family:'DM Sans',sans-serif;">Cole sua cifra e altere a tonalidade instantaneamente</p>
+    </header><!-- Controls -->
+    <div class="animate-slide-up-delay rounded-2xl p-5 mb-5" style="background:#18181f; border:1px solid #25252f;">
+     <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+      <!-- Key Display -->
+      <div class="flex items-center gap-3">
+       <span class="text-xs uppercase tracking-wider font-semibold" style="color:#6b6b80; font-family:'DM Sans',sans-serif;">Tom</span>
+       <div id="key-display" class="key-badge px-4 py-2 rounded-xl text-lg font-bold" style="background:#6366f1; color:#fff; font-family:'JetBrains Mono',monospace; min-width:56px; text-align:center;">
+        —
+       </div>
+      </div><!-- Transpose Buttons -->
+      <div class="flex items-center gap-2">
+       <button id="btn-down-5" onclick="transpose(-5)" class="transpose-btn rounded-xl px-3 py-2 text-xs font-semibold" style="background:#1e1e28; border:1px solid #2a2a38; color:#9090a8; font-family:'DM Sans',sans-serif;" aria-label="Diminuir 5 semitons"> -5 </button> <button id="btn-down-1" onclick="transpose(-1)" class="transpose-btn rounded-xl px-4 py-2.5 font-bold text-lg" style="background:#1e1e28; border:1px solid #2a2a38; color:#e8e8f0;" aria-label="Diminuir 1 semitom"> <i data-lucide="minus" style="width:20px;height:20px;"></i> </button>
+       <div class="px-3 py-1 text-center">
+        <span class="text-xs block" style="color:#6b6b80; font-family:'DM Sans',sans-serif;">Semitons</span> <span id="semitone-count" class="semitone-display text-xl font-bold" style="color:#6366f1; font-family:'JetBrains Mono',monospace;">0</span>
+       </div><button id="btn-up-1" onclick="transpose(1)" class="transpose-btn rounded-xl px-4 py-2.5 font-bold text-lg" style="background:#1e1e28; border:1px solid #2a2a38; color:#e8e8f0;" aria-label="Aumentar 1 semitom"> <i data-lucide="plus" style="width:20px;height:20px;"></i> </button> <button id="btn-up-5" onclick="transpose(5)" class="transpose-btn rounded-xl px-3 py-2 text-xs font-semibold" style="background:#1e1e28; border:1px solid #2a2a38; color:#9090a8; font-family:'DM Sans',sans-serif;" aria-label="Aumentar 5 semitons"> +5 </button>
+      </div><!-- Reset --> <button id="btn-reset" onclick="resetTranspose()" class="transpose-btn rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-1.5" style="background:#1e1e28; border:1px solid #2a2a38; color:#6b6b80; font-family:'DM Sans',sans-serif;" aria-label="Resetar tonalidade"> <i data-lucide="rotate-ccw" style="width:14px;height:14px;"></i> Resetar </button>
+     </div>
+    </div><!-- Input -->
+    <div class="animate-slide-up-delay2 mb-5">
+     <label for="chord-input" class="block text-xs uppercase tracking-wider font-semibold mb-2" style="color:#6b6b80; font-family:'DM Sans',sans-serif;"> <i data-lucide="file-text" style="width:13px;height:13px;display:inline;vertical-align:-2px;"></i> Sua Cifra </label>
+     <div class="glow-ring rounded-2xl" style="background:#18181f; border:1px solid #25252f;">
+      <textarea id="chord-input" rows="8" class="w-full bg-transparent rounded-2xl p-4 text-sm resize-y outline-none" style="color:#c8c8d8; min-height:120px;" placeholder="Cole sua cifra aqui...
+
+Exemplo:
+Am        G          F
+Nada vai mudar o que sinto
+C              G
+Eu sei que vai dar certo" oninput="processInput()"></textarea>
+     </div>
+    </div><!-- Output -->
+    <div id="output-section" class="rounded-2xl p-5" style="background:#18181f; border:1px solid #25252f; display:none;">
+     <div class="flex items-center justify-between mb-4">
+      <h2 class="text-xs uppercase tracking-wider font-semibold flex items-center gap-1.5" style="color:#6b6b80; font-family:'DM Sans',sans-serif;"><i data-lucide="music-2" style="width:13px;height:13px;"></i> Resultado</h2><button onclick="copyResult()" id="copy-btn" class="transpose-btn rounded-lg px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5" style="background:#6366f1; color:#fff; font-family:'DM Sans',sans-serif;" aria-label="Copiar resultado"> <i data-lucide="copy" style="width:13px;height:13px;"></i> Copiar </button>
+     </div>
+     <div id="output-content" class="text-sm" style="font-family:'JetBrains Mono',monospace; color:#c8c8d8;">
+     </div>
+    </div><!-- Quick Keys -->
+    <div class="mt-5 animate-slide-up-delay2">
+     <p class="text-xs uppercase tracking-wider font-semibold mb-3" style="color:#6b6b80; font-family:'DM Sans',sans-serif;">Atalhos de Tom</p>
+     <div class="flex flex-wrap gap-1.5" id="quick-keys"></div>
+    </div>
+   </div>
+  </div>
+  <script>
+    // --- Music Theory Engine ---
+    const SHARP_NOTES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+    const FLAT_NOTES  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+
+    // Regex to detect chords: root note + optional accidental + optional quality
+    const CHORD_RE = /\b([A-G])(#|b)?(m|maj|min|dim|aug|sus|add|7|9|11|13|M7|m7|maj7|min7|dim7|6|m6|mM7|7M|sus2|sus4|add9|add11)?(\d{0,2})(\/([A-G])(#|b)?)?\b/g;
+
+    let currentSemitones = 0;
+    let originalText = '';
+    let detectedKey = null;
+    let useFlats = false;
+
+    function noteIndex(note) {
+      let idx = SHARP_NOTES.indexOf(note);
+      if (idx === -1) idx = FLAT_NOTES.indexOf(note);
+      return idx;
+    }
+
+    function transposeNote(note, semitones) {
+      const idx = noteIndex(note);
+      if (idx === -1) return note;
+      const notes = useFlats ? FLAT_NOTES : SHARP_NOTES;
+      return notes[(idx + semitones % 12 + 12) % 12];
+    }
+
+    function transposeChord(match, root, acc, quality, ext, bassSlash, bassRoot, bassAcc) {
+      const fullRoot = root + (acc || '');
+      const transposedRoot = transposeNote(fullRoot, currentSemitones);
+      let result = transposedRoot + (quality || '') + (ext || '');
+      if (bassSlash && bassRoot) {
+        const fullBass = bassRoot + (bassAcc || '');
+        const transposedBass = transposeNote(fullBass, currentSemitones);
+        result += '/' + transposedBass;
+      }
+      return result;
+    }
+
+    function isChordLine(line) {
+      const stripped = line.trim();
+      if (!stripped) return false;
+      // A chord line is mostly chords and spaces
+      const withoutChords = stripped.replace(CHORD_RE, '').replace(/\s+/g, '');
+      const chordMatches = stripped.match(CHORD_RE);
+      return chordMatches && chordMatches.length > 0 && withoutChords.length <= stripped.length * 0.3;
+    }
+
+    function detectKey(text) {
+      const lines = text.split('\n');
+      const allChords = [];
+      for (const line of lines) {
+        if (isChordLine(line)) {
+          let m;
+          const re = new RegExp(CHORD_RE.source, 'g');
+          while ((m = re.exec(line)) !== null) {
+            allChords.push(m[1] + (m[2] || ''));
+          }
+        }
+      }
+      if (allChords.length === 0) return null;
+      // Use the first chord as likely key
+      return allChords[0];
+    }
+
+    function detectFlats(text) {
+      return (text.match(/b/g) || []).length > (text.match(/#/g) || []).length;
+    }
+
+    function processInput() {
+      const input = document.getElementById('chord-input');
+      originalText = input.value;
+      useFlats = detectFlats(originalText);
+      currentSemitones = 0;
+      document.getElementById('semitone-count').textContent = '0';
+
+      detectedKey = detectKey(originalText);
+      updateKeyDisplay();
+      renderOutput();
+    }
+
+    function transpose(amount) {
+      currentSemitones += amount;
+      document.getElementById('semitone-count').textContent =
+        (currentSemitones > 0 ? '+' : '') + currentSemitones;
+      updateKeyDisplay();
+      renderOutput();
+    }
+
+    function resetTranspose() {
+      currentSemitones = 0;
+      document.getElementById('semitone-count').textContent = '0';
+      updateKeyDisplay();
+      renderOutput();
+    }
+
+    function updateKeyDisplay() {
+      const el = document.getElementById('key-display');
+      if (detectedKey) {
+        const transposed = transposeNote(detectedKey, currentSemitones);
+        el.textContent = transposed;
+      } else {
+        el.textContent = '—';
+      }
+    }
+
+    function transposeLinePreservingFormat(line) {
+      let result = '';
+      let lastIndex = 0;
+      let m;
+      const re = new RegExp(CHORD_RE.source, 'g');
+      
+      while ((m = re.exec(line)) !== null) {
+        // Add text before the chord (preserving spaces exactly)
+        if (m.index > lastIndex) {
+          result += line.substring(lastIndex, m.index);
+        }
+        // Add transposed chord
+        const transposed = transposeChord(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7]);
+        result += transposed;
+        lastIndex = re.lastIndex;
+      }
+      
+      // Add remaining text after last chord
+      if (lastIndex < line.length) {
+        result += line.substring(lastIndex);
+      }
+      
+      return result;
+    }
+
+    function getElementColor(element) {
+      return window.getComputedStyle(element).color;
+    }
+
+    function rgbToHex(rgb) {
+      const match = rgb.match(/\d+/g);
+      if (!match || match.length < 3) return null;
+      return '#' + [parseInt(match[0]), parseInt(match[1]), parseInt(match[2])]
+        .map(x => x.toString(16).padStart(2, '0'))
+        .join('')
+        .toUpperCase();
+    }
+
+    function renderOutput() {
+      const section = document.getElementById('output-section');
+      const content = document.getElementById('output-content');
+
+      if (!originalText.trim()) {
+        section.style.display = 'none';
+        return;
+      }
+      section.style.display = 'block';
+
+      const lines = originalText.split('\n');
+      content.innerHTML = '';
+
+      for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
+        const line = lines[lineIdx];
+        const originalLine = line;
+        const div = document.createElement('div');
+        div.className = 'output-line';
+        div.setAttribute('data-line-index', lineIdx);
+
+        if (isChordLine(line)) {
+          // Create temporary container to measure original colors
+          const tempDiv = document.createElement('div');
+          tempDiv.style.position = 'absolute';
+          tempDiv.style.visibility = 'hidden';
+          tempDiv.className = 'output-line';
+          tempDiv.innerHTML = '';
+          
+          let html = '';
+          let lastIndex = 0;
+          let m;
+          const re = new RegExp(CHORD_RE.source, 'g');
+          const colorMap = new Map(); // Map chord position to color
+          
+          // First pass: render original to capture colors
+          while ((m = re.exec(originalLine)) !== null) {
+            if (m.index > lastIndex) {
+              tempDiv.innerHTML += originalLine.substring(lastIndex, m.index);
+            }
+            const span = document.createElement('span');
+            span.className = 'chord-highlight';
+            span.style.background = '#6366f120';
+            span.style.color = '#818cf8';
+            span.textContent = m[0];
+            tempDiv.appendChild(span);
+            lastIndex = re.lastIndex;
+          }
+          if (lastIndex < originalLine.length) {
+            tempDiv.innerHTML += originalLine.substring(lastIndex);
+          }
+          
+          // Append to DOM temporarily to get computed styles
+          document.body.appendChild(tempDiv);
+          const allSpans = tempDiv.querySelectorAll('.chord-highlight');
+          let chordIndex = 0;
+          for (const span of allSpans) {
+            const computedColor = window.getComputedStyle(span).color;
+            colorMap.set(chordIndex, computedColor);
+            chordIndex++;
+          }
+          document.body.removeChild(tempDiv);
+          
+          // Second pass: render with transposed chords and original colors
+          lastIndex = 0;
+          let chordCount = 0;
+          const re2 = new RegExp(CHORD_RE.source, 'g');
+          while ((m = re2.exec(originalLine)) !== null) {
+            if (m.index > lastIndex) {
+              html += originalLine.substring(lastIndex, m.index);
+            }
+            const transposed = transposeChord(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7]);
+            const chordColor = colorMap.get(chordCount) || '#818cf8';
+            html += `<span class="chord-highlight" style="background:#6366f120; color:${chordColor};">${transposed}</span>`;
+            chordCount++;
+            lastIndex = re2.lastIndex;
+          }
+          if (lastIndex < originalLine.length) {
+            html += originalLine.substring(lastIndex);
+          }
+          
+          div.innerHTML = html;
+        } else {
+          div.textContent = line || '\u00A0';
+          div.style.color = '#8888a0';
+        }
+        content.appendChild(div);
+      }
+    }
+
+    function copyResult() {
+      if (!originalText.trim()) return;
+      
+      // Build text with transposed chords
+      let textToCopy = '';
+      const lines = originalText.split('\n');
+      
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (isChordLine(line)) {
+          textToCopy += transposeLinePreservingFormat(line);
+        } else {
+          textToCopy += line;
+        }
+        if (i < lines.length - 1) {
+          textToCopy += '\n';
+        }
+      }
+      
+      // Copy to clipboard with proper error handling
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(textToCopy).then(() => {
+          showCopySuccess();
+        }).catch(err => {
+          console.error('Erro ao copiar:', err);
+          fallbackCopy(textToCopy);
+        });
+      } else {
+        fallbackCopy(textToCopy);
+      }
+    }
+    
+    function fallbackCopy(text) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showCopySuccess();
+      } catch (err) {
+        console.error('Erro no fallback copy:', err);
+      }
+    }
+    
+    function showCopySuccess() {
+      const btn = document.getElementById('copy-btn');
+      btn.innerHTML = '<i data-lucide="check" style="width:13px;height:13px;"></i> Copiado!';
+      btn.style.background = '#22c55e';
+      lucide.createIcons();
+      setTimeout(() => {
+        btn.innerHTML = '<i data-lucide="copy" style="width:13px;height:13px;"></i> Copiar';
+        btn.style.background = '#6366f1';
+        lucide.createIcons();
+      }, 1500);
+    }
+
+    // Quick key buttons
+    function buildQuickKeys() {
+      const container = document.getElementById('quick-keys');
+      const allNotes = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+      allNotes.forEach(note => {
+        const btn = document.createElement('button');
+        btn.className = 'transpose-btn rounded-lg px-3 py-1.5 text-xs font-semibold';
+        btn.style.cssText = "background:#1e1e28; border:1px solid #2a2a38; color:#9090a8; font-family:'JetBrains Mono',monospace;";
+        btn.textContent = note;
+        btn.setAttribute('aria-label', `Transpor para ${note}`);
+        btn.onclick = () => {
+          if (!detectedKey) return;
+          const fromIdx = noteIndex(detectedKey);
+          const toIdx = noteIndex(note);
+          if (fromIdx === -1 || toIdx === -1) return;
+          currentSemitones = (toIdx - fromIdx + 12) % 12;
+          if (currentSemitones > 6) currentSemitones -= 12;
+          document.getElementById('semitone-count').textContent =
+            (currentSemitones > 0 ? '+' : '') + currentSemitones;
+          updateKeyDisplay();
+          renderOutput();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    // --- Element SDK ---
+    const defaultConfig = {
+      app_title: 'Transpose Musical',
+      placeholder_text: 'Cole sua cifra aqui...',
+      background_color: '#ffffff',
+      surface_color: '#f5f5f7',
+      text_color: '#1a1a1a',
+      primary_action: '#6366f1',
+      secondary_action: '#666666',
+      font_family: 'DM Sans',
+      font_size: 16
+    };
+
+    function applyConfig(config) {
+      const bg = config.background_color || defaultConfig.background_color;
+      const surface = config.surface_color || defaultConfig.surface_color;
+      const text = config.text_color || defaultConfig.text_color;
+      const primary = config.primary_action || defaultConfig.primary_action;
+      const secondary = config.secondary_action || defaultConfig.secondary_action;
+      const fontFamily = config.font_family || defaultConfig.font_family;
+      const fontSize = config.font_size || defaultConfig.font_size;
+
+      const wrapper = document.getElementById('app-wrapper');
+      wrapper.style.background = bg;
+
+      const title = document.getElementById('app-title');
+      title.textContent = config.app_title || defaultConfig.app_title;
+      title.style.color = text;
+      title.style.fontFamily = `${fontFamily}, sans-serif`;
+      title.style.fontSize = `${fontSize * 2}px`;
+
+      // Surface panels
+      document.querySelectorAll('[style*="background:#18181f"], [style*="background: #18181f"]').forEach(el => {
+        el.style.background = surface;
+        el.style.borderColor = surface === '#18181f' ? '#25252f' : adjustBrightness(surface, 15);
+      });
+
+      // Primary action buttons
+      const keyDisplay = document.getElementById('key-display');
+      if (keyDisplay) keyDisplay.style.background = primary;
+      const copyBtn = document.getElementById('copy-btn');
+      if (copyBtn && !copyBtn.innerHTML.includes('Copiado')) copyBtn.style.background = primary;
+
+      // Text colors
+      document.querySelectorAll('.output-line').forEach(el => {
+        if (!el.querySelector('.chord-highlight')) {
+          el.style.color = adjustBrightness(text, -30);
+        }
+      });
+
+      // Chord highlights
+      document.querySelectorAll('.chord-highlight').forEach(el => {
+        el.style.background = primary + '20';
+        el.style.color = adjustBrightness(primary, 30);
+      });
+
+      // Textarea
+      const textarea = document.getElementById('chord-input');
+      if (textarea) {
+        textarea.style.color = text;
+        textarea.setAttribute('placeholder', config.placeholder_text || defaultConfig.placeholder_text);
+        textarea.style.fontSize = `${fontSize * 0.875}px`;
+      }
+
+      // Secondary text
+      document.querySelectorAll('[style*="color:#6b6b80"]').forEach(el => {
+        el.style.color = secondary;
+      });
+
+      // Font
+      document.querySelectorAll('h1, h2, p, button, span, label').forEach(el => {
+        if (!el.closest('.chord-highlight') && !el.closest('#output-content') && !el.closest('textarea')) {
+          if (el.style.fontFamily && el.style.fontFamily.includes('JetBrains')) return;
+          el.style.fontFamily = `${fontFamily}, sans-serif`;
+        }
+      });
+    }
+
+    function adjustBrightness(hex, amount) {
+      hex = hex.replace('#', '');
+      if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+      let r = parseInt(hex.substr(0, 2), 16) + amount;
+      let g = parseInt(hex.substr(2, 2), 16) + amount;
+      let b = parseInt(hex.substr(4, 2), 16) + amount;
+      r = Math.max(0, Math.min(255, r));
+      g = Math.max(0, Math.min(255, g));
+      b = Math.max(0, Math.min(255, b));
+      return '#' + [r, g, b].map(c => c.toString(16).padStart(2, '0')).join('');
+    }
+
+    // Init SDK
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (config) => { applyConfig(config); },
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            { get: () => config.background_color || defaultConfig.background_color, set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+            { get: () => config.surface_color || defaultConfig.surface_color, set: (v) => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); } },
+            { get: () => config.text_color || defaultConfig.text_color, set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+            { get: () => config.primary_action || defaultConfig.primary_action, set: (v) => { config.primary_action = v; window.elementSdk.setConfig({ primary_action: v }); } },
+            { get: () => config.secondary_action || defaultConfig.secondary_action, set: (v) => { config.secondary_action = v; window.elementSdk.setConfig({ secondary_action: v }); } }
+          ],
+          borderables: [],
+          fontEditable: {
+            get: () => config.font_family || defaultConfig.font_family,
+            set: (v) => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+          },
+          fontSizeable: {
+            get: () => config.font_size || defaultConfig.font_size,
+            set: (v) => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+          }
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ['app_title', config.app_title || defaultConfig.app_title],
+          ['placeholder_text', config.placeholder_text || defaultConfig.placeholder_text]
+        ])
+      });
+    }
+
+    // Init page
+    buildQuickKeys();
+    lucide.createIcons();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9ddc41b830c000e4',t:'MTc3Mzc1MzIyNS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
